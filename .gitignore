@@ -1,0 +1,26 @@
+# Binaries
+*.exe
+*.out
+go-microservice
+bin/
+
+# Test / coverage
+*.test
+coverage.out
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env / secrets
+.env
+.env.*
+
+# Docker volumes (если будете монтировать локально)
+# data/
+# minio-data/
