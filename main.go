@@ -8,9 +8,14 @@ import (
 
 	"go-microservice/handlers"
 	"go-microservice/services"
+	// "go-microservice/utils" // раскомментируйте для проверки SafeGo
 )
 
 func main() {
+	// --- ВРЕМЕННАЯ проверка SafeGo (раскомментировать, затем убрать) ---
+	// utils.SafeGo(func() { panic("test panic: SafeGo should recover this") })
+	// log.Println("after panic in goroutine: server still alive")
+
 	userSvc := services.NewInMemoryUserService()
 	userHandler := handlers.NewUserHandler(userSvc)
 

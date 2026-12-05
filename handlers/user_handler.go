@@ -11,14 +11,13 @@ import (
 
 	"go-microservice/models"
 	"go-microservice/services"
+	"go-microservice/utils"
 )
 
-// UserHandler инкапсулирует зависимости HTTP-слоя.
 type UserHandler struct {
 	svc services.UserService
 }
 
-// NewUserHandler создаёт хендлер с внедрённой зависимостью.
 func NewUserHandler(svc services.UserService) *UserHandler {
 	return &UserHandler{svc: svc}
 }
@@ -65,7 +64,9 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// TODO(Шаг 6): go logUserAction("CREATE", saved.ID)
+	// Асинхронно: audit log + уведомление (после присвоения ID)
+	utils.SafeGo(func() { utils.LogUserAction("CREATE", saved.ID) })
+	utils.SafeGo(func() { utils.SendNotification(saved.ID, "user created") })
 
 	respondJSON(w, http.StatusCreated, saved)
 }
@@ -98,6 +99,10 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Асинхронно: audit log + уведомление
+	utils.SafeGo(func() { utils.LogUserAction("UPDATE", updated.ID) })
+	utils.SafeGo(func() { utils.SendNotification(updated.ID, "user updated") })
+
 	respondJSON(w, http.StatusOK, updated)
 }
 
@@ -119,13 +124,16 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent) // 204 без тела
+	// Асинхронно: audit log + уведомление.
+	// id берём из запроса — пользователя в хранилище уже нет.
+	utils.SafeGo(func() { utils.LogUserAction("DELETE", id) })
+	utils.SafeGo(func() { utils.SendNotification(id, "user deleted") })
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // --- хелперы ---
 
-// parseIDFromPath извлекает {id} из пути и валидирует.
-// Разделяем «не число» и «не положительное» — клиенту понятнее.
 func parseIDFromPath(r *http.Request) (int, error) {
 	raw := mux.Vars(r)["id"]
 	id, err := strconv.Atoi(raw)
@@ -138,7 +146,6 @@ func parseIDFromPath(r *http.Request) (int, error) {
 	return id, nil
 }
 
-// decodeJSONBody парсит JSON-тело и запрещает неизвестные поля.
 func decodeJSONBody(r *http.Request, dst interface{}) error {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
@@ -148,7 +155,6 @@ func decodeJSONBody(r *http.Request, dst interface{}) error {
 	return nil
 }
 
-// respondJSON сериализует payload в JSON с указанным статусом.
 func respondJSON(w http.ResponseWriter, status int, payload interface{}) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
@@ -156,11 +162,10 @@ func respondJSON(w http.ResponseWriter, status int, payload interface{}) {
 		return
 	}
 	if err := json.NewEncoder(w).Encode(payload); err != nil {
-		_ = err // заголовки уже отправлены
+		_ = err
 	}
 }
 
-// respondError отдаёт ошибку в едином JSON-формате.
 func respondError(w http.ResponseWriter, status int, msg string) {
 	respondJSON(w, status, map[string]string{"error": msg})
 }
