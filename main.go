@@ -1,30 +1,30 @@
 package main
 
 import (
-	"fmt"
+	"log"
+	"net/http"
 
-	"go-microservice/models"
+	"github.com/gorilla/mux"
+
+	"go-microservice/handlers"
 	"go-microservice/services"
 )
 
 func main() {
-	svc := services.NewInMemoryUserService()
+	// Слой бизнес-логики
+	userSvc := services.NewInMemoryUserService()
 
-	u, err := svc.Create(models.User{Name: "Alice", Email: "alice@example.com"})
-	fmt.Println("created:", u, "err:", err)
+	// HTTP-слой
+	userHandler := handlers.NewUserHandler(userSvc)
 
-	_, err = svc.Create(models.User{Name: "", Email: "bad"})
-	fmt.Println("invalid create err:", err)
+	// Роутинг
+	r := mux.NewRouter()
+	r.HandleFunc("/api/users", userHandler.GetAllUsers).Methods(http.MethodGet)
+	r.HandleFunc("/api/users/{id}", userHandler.GetUser).Methods(http.MethodGet)
 
-	all := svc.GetAll()
-	fmt.Println("all:", all)
-
-	got, ok := svc.GetByID(1)
-	fmt.Println("get id=1:", got, "ok:", ok)
-
-	_, _ = svc.Update(1, models.User{Name: "Alice2", Email: "alice2@example.com"})
-	fmt.Println("after update:", svc.GetAll())
-
-	fmt.Println("delete err:", svc.Delete(1))
-	fmt.Println("after delete:", svc.GetAll())
+	addr := ":8080"
+	log.Printf("starting server on %s", addr)
+	if err := http.ListenAndServe(addr, r); err != nil {
+		log.Fatalf("server stopped: %v", err)
+	}
 }
