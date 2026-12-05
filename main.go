@@ -8,14 +8,10 @@ import (
 
 	"go-microservice/handlers"
 	"go-microservice/services"
-	// "go-microservice/utils" // раскомментируйте для проверки SafeGo
+	"go-microservice/utils"
 )
 
 func main() {
-	// --- ВРЕМЕННАЯ проверка SafeGo (раскомментировать, затем убрать) ---
-	// utils.SafeGo(func() { panic("test panic: SafeGo should recover this") })
-	// log.Println("after panic in goroutine: server still alive")
-
 	userSvc := services.NewInMemoryUserService()
 	userHandler := handlers.NewUserHandler(userSvc)
 
@@ -26,9 +22,12 @@ func main() {
 	r.HandleFunc("/api/users/{id}", userHandler.UpdateUser).Methods(http.MethodPut)
 	r.HandleFunc("/api/users/{id}", userHandler.DeleteUser).Methods(http.MethodDelete)
 
+	// Порядок middleware: rate limit -> (позже metrics) -> роутер.
+	handler := utils.RateLimitMiddleware(r)
+
 	addr := ":8080"
 	log.Printf("starting server on %s", addr)
-	if err := http.ListenAndServe(addr, r); err != nil {
+	if err := http.ListenAndServe(addr, handler); err != nil {
 		log.Fatalf("server stopped: %v", err)
 	}
 }
