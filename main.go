@@ -11,16 +11,15 @@ import (
 )
 
 func main() {
-	// Слой бизнес-логики
 	userSvc := services.NewInMemoryUserService()
-
-	// HTTP-слой
 	userHandler := handlers.NewUserHandler(userSvc)
 
-	// Роутинг
 	r := mux.NewRouter()
 	r.HandleFunc("/api/users", userHandler.GetAllUsers).Methods(http.MethodGet)
+	r.HandleFunc("/api/users", userHandler.CreateUser).Methods(http.MethodPost)
 	r.HandleFunc("/api/users/{id}", userHandler.GetUser).Methods(http.MethodGet)
+	r.HandleFunc("/api/users/{id}", userHandler.UpdateUser).Methods(http.MethodPut)
+	r.HandleFunc("/api/users/{id}", userHandler.DeleteUser).Methods(http.MethodDelete)
 
 	addr := ":8080"
 	log.Printf("starting server on %s", addr)
