@@ -117,26 +117,26 @@ curl -s -X POST http://localhost:8080/api/users \
 
 ## Архитектура
 
-go-microservice/
-├── main.go                     # точка входа: DI, роутинг, middleware
-├── go.mod / go.sum
-├── Dockerfile                  # multi-stage: golang:1.27-alpine -> distroless
-├── .dockerignore
-├── docker-compose.yml          # app + rustfs (S3)
-├── README.md
-├── handlers/
-│   ├── user_handler.go         # HTTP-слой: CRUD, JSON-хелперы
-│   └── integration_handler.go  # зарезервирован (см. ограничения)
-├── services/
-│   ├── user_service.go         # in-memory хранилище, sync.RWMutex
-│   └── integration_service.go  # S3-клиент (minio-go), UploadAuditLog
-├── models/
-│   └── user.go                 # User + Validate()
-├── utils/
-│   ├── logger.go               # slog, SafeGo, LogUserAction, AuditSink
-│   └── rate_limiter.go         # rate.Limiter + middleware
-└── metrics/
-    └── prometheus.go           # CounterVec + HistogramVec + middleware
+go-microservice/ \
+├── main.go                     # точка входа: DI, роутинг, middleware \
+├── go.mod / go.sum \
+├── Dockerfile                  # multi-stage: golang:1.27-alpine -> distroless \
+├── .dockerignore \
+├── docker-compose.yml          # app + rustfs (S3) \
+├── README.md \
+├── handlers/ \
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── user_handler.go         # HTTP-слой: CRUD, JSON-хелперы  \
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── integration_handler.go  # зарезервирован (см. ограничения)  \
+├── services/  \
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── user_service.go         # in-memory хранилище, sync.RWMutex  \
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── integration_service.go  # S3-клиент (minio-go), UploadAuditLog  \
+├── models/  \
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── user.go                 # User + Validate()  \
+├── utils/  \
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── logger.go               # slog, SafeGo, LogUserAction, AuditSink  \
+│&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── rate_limiter.go         # rate.Limiter + middleware  \
+└── metrics/  \
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── prometheus.go           # CounterVec + HistogramVec + middleware  \
 
 ### Слои
 
