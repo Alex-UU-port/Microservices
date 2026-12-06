@@ -1,0 +1,26 @@
+# git
+.git
+.gitignore
+
+# build artifacts
+bin/
+*.exe
+*.out
+*.test
+coverage.out
+
+# local data volumes
+rustfs-data/
+rustfs-logs/
+data/
+minio-data/
+
+# docs / env
+*.md
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+*.swp
