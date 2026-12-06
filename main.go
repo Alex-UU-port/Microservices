@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/gorilla/mux"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -13,18 +14,35 @@ import (
 	"go-microservice/utils"
 )
 
+func getenv(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
 func main() {
-	// Слой бизнес-логики
+	// --- MinIO / RustFS (S3) для audit-логов ---
+	// Конфиг через env, дефолты — для локальной разработки.
+	integSvc, err := services.NewIntegrationService(
+		getenv("MINIO_ENDPOINT", "localhost:9000"),
+		getenv("MINIO_ACCESS_KEY", "minioadmin"),
+		getenv("MINIO_SECRET_KEY", "minioadmin"),
+		getenv("MINIO_BUCKET", "audit"),
+		false, // useSSL=false для локального RustFS
+	)
+	if err != nil {
+		log.Printf("WARN: minio init failed, audit will be stdout-only: %v", err)
+	} else {
+		utils.SetAuditSink(integSvc)
+		log.Println("audit sink: s3 enabled")
+	}
+
+	// --- бизнес-логика и HTTP ---
 	userSvc := services.NewInMemoryUserService()
 	userHandler := handlers.NewUserHandler(userSvc)
 
-	// Роутинг
 	r := mux.NewRouter()
-
-	// MetricsMiddleware через r.Use — срабатывает ПОСЛЕ матчинга роута,
-	// поэтому mux.CurrentRoute(r) внутри возвращает валидный route
-	// и endpoint-лейбл становится шаблоном ("/api/users/{id}"), а не "unknown".
-	// r.Use должен вызываться ДО регистрации роутов.
 	r.Use(metrics.MetricsMiddleware)
 
 	r.HandleFunc("/api/users", userHandler.GetAllUsers).Methods(http.MethodGet)
@@ -35,9 +53,6 @@ func main() {
 
 	r.Handle("/metrics", promhttp.Handler()).Methods(http.MethodGet)
 
-	// Снаружи mux остаётся только rate limit.
-	// Порядок: rateLimit -> mux (внутри mux уже metrics -> handler).
-	// 429 не попадёт в metrics — осознанный компромисс (шаблоны важнее).
 	handler := utils.RateLimitMiddleware(r)
 
 	addr := ":8080"
